@@ -3,15 +3,17 @@
 The project was inspired by a recent fact I came across - A solitary bee won’t fly more than about 200 metres to find food.
 
 ## What the app does 
-The app is a flower map of Dublin’s green spaces. Each park is split into hexagonal cells and is assigned a score and a tier - Desert (hardly any flowers), Snack (some) or Buffet (plenty of flowers).
-A flower rich patch is useless for bees if it is too cold, windy or wet to fly. So, live weather data is used to find out if solitary bees and bumblebees can fly right now, and also shows the best window today and an hour by hour chart. 
+The app is a flower map of Dublin’s green spaces. Users can record surveys of parks of their choice. A survey consists of video with GPS data. Flower density is calculated from the uploaded survey data and plotted on the map.On the map, each park is split into hexagonal cells and is assigned a score and a tier based on flower density - Desert (hardly any flowers), Snack (some) or Buffet (plenty of flowers).
 Each hexagon on the map can be tapped to open a detailed view of the analysis - the park, the tier, the plants and pollinators recorded for that kind of habitat, and a bee-reach circle (200 m for solitary bees or 1 km for bumblebees) that counts how many flower rich cells are within reach. 
 
+A flower rich patch is useless for bees if it is too cold, windy or wet to fly. So, live weather data is used to find out if solitary bees and bumblebees can fly right now, and also shows the best window today and an hour by hour chart. 
 
 ## Survey of parks
 Survey shows a live camera preview.It starts a park survey with GPS logging and video recording.
-Stops the video before processing it.Extracts one still frame approximately every 5 seconds (first frame at 0.5 seconds). Matches each frame to the nearest GPS fix by timestamp and records the GPS time difference. Exports the GPS log CSV and frame metadata CSV.
-Exports a ZIP containing the survey video, extracted JPG frames, and metadata CSVs. Stores survey files in app-specific storage under Movies/PollenPathways/survey_<timestamp>/.
+Stops the video before processing it.
+Extracts one still frame approximately every 5 seconds (first frame at 0.5 seconds). Matches each frame to the nearest GPS fix by timestamp and records the GPS time difference. Exports the GPS log CSV and frame metadata CSV.
+The collected GPS data, frame metadata and images are uploaded to AWS directly from the app using a HTTPS Post request. I wrote an AWS Lambda function to make this possible, and the post request is sent to the lambda function URL. 
+As of now, 17 surveys are recorded, mainly around parks around the city center in Dublin.
 
 ## Data outputs of Survey
 - `gps_readings.csv`: sample ID, timestamp, latitude, longitude, accuracy and altitude.
@@ -33,7 +35,7 @@ A separate Weather Lambda runs hourly through EventBridge. It fetches weather da
 Surveys were done on a walk with a phone, so some readings were poor. A frame is dropped if its matched GPS reading is more than 2 seconds away, if the reported GPS accuracy is worse than 30 m, or if it falls more than about 130 m from any park cell. When the existing surveys were run through this, 1547 rows became 868 unique frames and 772 frames were finally used.
 
 #### Spotting flowers in the photos
-A colour-based detector was written for this, and it runs via a lambda function on AWS. The exact logic used in the script is as follows - each photo is shrunk to 160 by 284 pixels and converted to hue, saturation and brightness. Every pixel is labelled pink, purple, blue, yellow, orange or white if it falls in a petal-like range. Neighbouring pixels are grouped into blobs, and only flower-sized blobs are kept, since huge blobs are usually leaves, sky or walls. The result for each frame is the share of the picture covered by flower-like blobs plus the dominant colours. The first version flagged about 56% of the frames as having a flower cover. The second version was created by loosening the colour ranges and adding small white blobs, and the accuracy was brought to 80%. The lowest scoring frames turned out to be a mix of genuine misses (pale pink roses, white blooms) and frames with truly no flowers (gravel paths, hedges). 
+A colour-based detector was written for this, and it runs via a lambda function on AWS. The exact logic used in the dectector is as follows - each photo is shrunk to 160 by 284 pixels and converted to hue, saturation and brightness. Every pixel is labelled pink, purple, blue, yellow, orange or white if it falls in a petal-like range. Neighbouring pixels are grouped into blobs, and only flower-sized blobs are kept, since huge blobs are usually leaves, sky or walls. The result for each frame is the share of the picture covered by flower-like blobs plus the dominant colours. The first version flagged about 56% of the frames as having a flower cover. The second version was created by loosening the colour ranges and adding small white blobs, and the accuracy was brought to 80%. The lowest scoring frames turned out to be a mix of genuine misses (pale pink roses, white blooms) and frames with truly no flowers (gravel paths, hedges). 
 
 #### Placing frames on the map
 Each frame is matched to the nearest hexagon centre within about 130 m. The hexagons come from the Dublin City Council park outlines, converted to H3 cells at resolution 10 (roughly 65 m edges, 1.5 ha). That conversion is done once the survey is completed and uploaded to S3.
