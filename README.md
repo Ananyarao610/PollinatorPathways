@@ -31,9 +31,6 @@ A separate Weather Lambda runs hourly through EventBridge. It fetches weather da
 
 ## Processing the data 
 
-#### Cleaning the frames
-Surveys were done on a walk with a phone, so some readings were poor. A frame is dropped if its matched GPS reading is more than 2 seconds away, if the reported GPS accuracy is worse than 30 m, or if it falls more than about 130 m from any park cell. When the existing surveys were run through this, 1547 rows became 868 unique frames and 772 frames were finally used.
-
 #### Spotting flowers in the photos
 A colour-based detector was written for this, and it runs via a lambda function on AWS. The exact logic used in the dectector is as follows - each photo is shrunk to 160 by 284 pixels and converted to hue, saturation and brightness. Every pixel is labelled pink, purple, blue, yellow, orange or white if it falls in a petal-like range. Neighbouring pixels are grouped into blobs, and only flower-sized blobs are kept, since huge blobs are usually leaves, sky or walls. The result for each frame is the share of the picture covered by flower-like blobs plus the dominant colours. The first version flagged about 56% of the frames as having a flower cover. The second version was created by loosening the colour ranges and adding small white blobs, and the accuracy was brought to 80%. The lowest scoring frames turned out to be a mix of genuine misses (pale pink roses, white blooms) and frames with truly no flowers (gravel paths, hedges). 
 
@@ -53,7 +50,7 @@ Scores below 0.15 are marked as Desert, below 0.40 a Snack and above that a Buff
 Flowers are only useful for bees if they can fly. A flight index from 0 to 1 is calculated from temperature, wind and rain. Solitary bees need at least 12°C and stop at a wind of 6 m/s, bumblebees cope down to 8°C and up to 9 m/s. Rain of 0.3 mm/h or more stops everything. The general limits come from beekeeping and pollination guidance (links in the annex), but the exact bumblebee cut-offs are an assumption. 
 Weather is used in three ways: the live “can bees fly?” display. We also display trust weight on every survey (a survey recorded in rain or strong wind counts for less), We also calculate the best window of the day for bumblebee and solitary bees, which is the emulated actuation.
 
-### Running the app
+## Running the app
 
 The easiest way to try the app is to use the APK included in this repository.
 Download the APK from the repository.
