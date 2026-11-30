@@ -1,3 +1,4 @@
+
 # Pollen Pathways 
 
 The project was inspired by a recent fact I came across - A solitary bee won’t fly more than about 200 metres to find food.
@@ -23,6 +24,8 @@ As of now, 17 surveys are recorded, mainly around parks around the city center i
 
 
 ## Technical Architecture
+
+<img width="2200" height="1120" alt="Pollinator_Pathways_Cloud_Architecture_Updated" src="https://github.com/user-attachments/assets/07d9662c-f090-48f9-a789-267bd3a2c2ee" />
 The app is built using Android (Kotlin), with AWS handling the backend processing and storage.
 
 The Android app records survey data using the phone's camera and GPS. Once a survey is complete, the data is uploaded to an API Lambda through an HTTPS endpoint. The Lambda processes the uploaded frames using my flower detection and analysis logic, matches observations to H3 hexagonal cells, and updates the pollinator scores. The processed data is stored in Amazon S3 and made available to the app through API requests.
